@@ -402,7 +402,7 @@
     SLOT_LIFE: 14000,     // 한 녹화 조각의 수명(ms) — 이 길이의 '완결된' 파일이 만들어진다
     SLOT_STAGGER: 7000,   // 조각을 새로 시작하는 간격(ms) — 항상 2개가 겹쳐 돌아간다
     TAIL: 2000,           // 접수 후 더 담는 시간(ms)
-    READY_MS: 8000,       // 접수 버튼이 열리는 최소 버퍼
+    READY_MS: 6500,       // 접수 버튼이 열리는 최소 버퍼 (이때 클립은 약 8.5초 이상)
     BITRATE: 1200000,
     MAX_W: 960
   };
@@ -564,14 +564,16 @@
       var mm = String(Math.floor(t / 60)).padStart(2, '0');
       var ss = String(Math.floor(t % 60)).padStart(2, '0');
       var ms = String(Math.floor((t * 1000) % 1000)).padStart(3, '0');
-      ctx.font = '700 62px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillStyle = '#2B2723'; ctx.fillText(mm + ':' + ss + '.' + ms, 44, 668);
-      ctx.font = '600 20px ui-monospace, monospace'; ctx.fillStyle = '#8C8378';
-      ctx.fillText('frame ' + frames, 760, 668);
+      ctx.textAlign = 'right';
+      ctx.font = '700 56px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = '#2B2723'; ctx.fillText(mm + ':' + ss + '.' + ms, 916, 92);
+      ctx.font = '600 19px ui-monospace, monospace'; ctx.fillStyle = '#8C8378';
+      ctx.fillText('frame ' + frames + ' · 24fps', 916, 128);
+      ctx.textAlign = 'left';
 
       // 움직이는 진행 막대 (재생 여부를 눈으로 확인)
-      ctx.fillStyle = '#E4DCD0'; ctx.fillRect(44, 686, 872, 8);
-      ctx.fillStyle = '#D2453C'; ctx.fillRect(44, 686, (t % 5) / 5 * 872, 8);
+      ctx.fillStyle = '#E4DCD0'; ctx.fillRect(44, 146, 872, 8);
+      ctx.fillStyle = '#D2453C'; ctx.fillRect(44, 146, (t % 5) / 5 * 872, 8);
 
       raf = requestAnimationFrame(draw);
     }
@@ -622,7 +624,7 @@
         $('submitLabel').textContent = ok ? '접수 완료' : '버퍼 준비 중…';
       }
       if (!ok) {
-        $('submitLabel').textContent = '버퍼 준비 중… ' + covSec.toFixed(1) + ' / ' + (CFG.READY_MS / 1000) + '초';
+        $('submitLabel').textContent = '버퍼 준비 중… (' + covSec.toFixed(1) + '초)';
       }
     }
 
