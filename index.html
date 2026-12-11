@@ -879,10 +879,31 @@
     try {
       var v = document.createElement('video');
       v.preload = 'metadata';
+      v.muted = true;
       var url = URL.createObjectURL(blob);
       var done = false;
-      var finish = function (d) { if (done) return; done = true; v.src = ''; URL.revokeObjectURL(url); cb(d); };
-      v.onloadedmetadata = function () { finish(v.duration); };
+      var finish = function (d) {
+        if (done) return;
+        done = true;
+        v.removeEventListener('timeupdate', onTU);
+        v.src = '';
+        URL.revokeObjectURL(url);
+        cb(d);
+      };
+      // MediaRecorder 산출물은 Duration 헤더가 없어 duration === Infinity 로 나온다.
+      // 끝까지 한 번 이동시킨 뒤 되돌리면 브라우저가 실제 길이를 계산한다.
+      var onTU = function () {
+        if (isFinite(v.duration) && v.duration > 0) {
+          var d = v.duration;
+          v.currentTime = 0;
+          finish(d);
+        }
+      };
+      v.addEventListener('timeupdate', onTU);
+      v.onloadedmetadata = function () {
+        if (isFinite(v.duration) && v.duration > 0) { finish(v.duration); return; }
+        try { v.currentTime = 1e101; } catch (e) {}
+      };
       v.onerror = function () { finish(0); };
       setTimeout(function () { finish(0); }, 4000);
       v.src = url;
@@ -966,14 +987,40 @@
     mVideo.currentTime = 0;
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
-    var p = mVideo.play();
-    if (p && p.catch) p.catch(function () {});
+
+    var paintMeta = function (d) {
+      var durTxt = (d && isFinite(d) && d > 0.3) ? d.toFixed(1) + '초' : g.durSec.toFixed(1) + '초';
+      $('mMeta').innerHTML = '<span>접수 <b>' + g.at.toLocaleString('ko-KR') + '</b></span>' +
+        '<span>길이 <b>' + durTxt + '</b></span>' +
+        '<span>용량 <b>' + Math.max(1, Math.round(g.bytes / 1024)) + 'KB</b></span>';
+    };
+    paintMeta(0);
+
+    // 재생 전에 실제 길이(초)를 먼저 확정한다 → 컨트롤 바 탐색과 총 길이 표시가 정상 동작
     mVideo.onloadedmetadata = function () {
       if (isFinite(mVideo.duration) && mVideo.duration > 0) {
-        $('mMeta').innerHTML = '<span>접수 <b>' + g.at.toLocaleString('ko-KR') + '</b></span>' +
-          '<span>길이 <b>' + mVideo.duration.toFixed(1) + '초</b></span>' +
-          '<span>용량 <b>' + Math.max(1, Math.round(g.bytes / 1024)) + 'KB</b></span>';
+        paintMeta(mVideo.duration);
+        mVideo.play().catch(function () {});
+        return;
       }
+      var done = false;
+      var onTU = function () {
+        if (done || !isFinite(mVideo.duration) || mVideo.duration <= 0) return;
+        done = true;
+        mVideo.removeEventListener('timeupdate', onTU);
+        paintMeta(mVideo.duration);
+        mVideo.currentTime = 0;
+        mVideo.play().catch(function () {});
+      };
+      mVideo.addEventListener('timeupdate', onTU);
+      try { mVideo.currentTime = 1e101; } catch (e) {}
+      setTimeout(function () {
+        if (done) return;
+        done = true;
+        mVideo.removeEventListener('timeupdate', onTU);
+        mVideo.currentTime = 0;
+        mVideo.play().catch(function () {});
+      }, 2500);
     };
   }
 
