@@ -266,9 +266,10 @@
     .how{grid-template-columns:1fr}
     header{padding-top:24px}
     h1.title{font-size:21px}
-    .row{grid-template-columns:auto 1fr auto;grid-template-areas:"badge who amt" "clip clip clip";row-gap:9px}
+    .row{grid-template-columns:auto 1fr auto;grid-template-areas:"badge who amt" "clip clip dl";row-gap:9px}
     .row .badge{grid-area:badge}.row .who{grid-area:who}.row .amt{grid-area:amt}
     .row .clipwrap{grid-area:clip;justify-content:flex-start}
+    .row .dlBtn{grid-area:dl;justify-self:end;align-self:center}
     .switch{margin-left:0}
   }
 </style>
@@ -1030,7 +1031,7 @@
       }
 
       var dl = document.createElement('button');
-      dl.className = 'btn sm ghost'; dl.type = 'button'; dl.innerHTML = ICON.dl;
+      dl.className = 'btn sm ghost dlBtn'; dl.type = 'button'; dl.innerHTML = ICON.dl;
       dl.setAttribute('aria-label', '클립 내려받기');
       dl.title = '클립 내려받기';
       if (g.url) {
