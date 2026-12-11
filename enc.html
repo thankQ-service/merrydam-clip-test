@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>encoder lag test</title></head>
+<html lang="ko"><head><meta charset="utf-8"><title>encoder lag test 2</title></head>
 <body style="font-family:monospace;background:#111;color:#eee;padding:14px">
-<h3>MediaRecorder lag test</h3>
+<h3>MediaRecorder lag test — 앱과 같은 그림</h3>
 <pre id="out">starting…</pre>
 <script>
 const out = document.getElementById('out');
@@ -10,16 +10,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function makeCanvas(w, h, fps) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  const t0 = performance.now(); let raf = 0;
+  const ctx = c.getContext('2d', { alpha: false });
+  const t0 = performance.now(); let raf = 0; let frames = 0;
   const draw = () => {
-    const t = (performance.now() - t0) / 1000;
-    ctx.fillStyle = '#F7F2EB'; ctx.fillRect(0, 0, w, h);
+    const t = (performance.now() - t0) / 1000; frames++;
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#F7F2EB'); g.addColorStop(.62, '#EDE3D2'); g.addColorStop(1, '#D9C7A8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#CFBB98'; ctx.fillRect(0, h * .75, w, h * .25);
     ctx.fillStyle = '#3D6AA8';
-    const x = (Math.sin(t * 0.8) * 0.5 + 0.5) * (w - 80);
-    ctx.fillRect(x, h * 0.4, 80, 80);
-    ctx.fillStyle = '#2B2723'; ctx.font = '700 28px monospace';
-    ctx.fillText(t.toFixed(2), 12, 34);
+    const gx = w / 2 + Math.sin(t * .55) * w * .22;
+    ctx.beginPath(); ctx.arc(gx, h * .42, h * .085, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(gx - h * .128, h * .78); ctx.quadraticCurveTo(gx - h * .12, h * .52, gx, h * .52);
+    ctx.quadraticCurveTo(gx + h * .12, h * .52, gx + h * .128, h * .78); ctx.closePath(); ctx.fill();
+    const ex = w / 2 + Math.cos(t * .82) * w * .26, ey = h * .7;
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.sin(t * 1.25) * .22);
+    ctx.fillStyle = '#C5A059'; ctx.fillRect(-w * .06, -h * .05, w * .12, h * .1); ctx.restore();
+    ctx.fillStyle = '#2B2723'; ctx.font = '700 ' + Math.round(h * .047) + 'px system-ui, sans-serif';
+    ctx.fillText('메리담 데모 카메라', w * .045, h * .105);
+    ctx.font = '600 ' + Math.round(h * .029) + 'px monospace'; ctx.fillStyle = '#7A7166';
+    ctx.fillText('SIMULATED RECEPTION CAM · 가상 캔버스 모드', w * .045, h * .155);
+    ctx.textAlign = 'right'; ctx.font = '700 ' + Math.round(h * .078) + 'px monospace';
+    ctx.fillStyle = '#2B2723'; ctx.fillText(t.toFixed(2), w * .955, h * .13);
+    ctx.font = '600 ' + Math.round(h * .027) + 'px monospace'; ctx.fillStyle = '#8C8378';
+    ctx.fillText('frame ' + frames, w * .955, h * .18);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#E4DCD0'; ctx.fillRect(w * .045, h * .2, w * .91, 8);
+    ctx.fillStyle = '#D2453C'; ctx.fillRect(w * .045, h * .2, (t % 5) / 5 * w * .91, 8);
     raf = requestAnimationFrame(draw);
   };
   draw();
@@ -28,51 +46,59 @@ function makeCanvas(w, h, fps) {
   return stream;
 }
 
-async function measure(label, w, h, fps, mime, bitrate, count, ms) {
-  const stream = makeCanvas(w, h, fps);
-  const recs = [];
-  for (let i = 0; i < count; i++) {
-    const sh = [];
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
-    rec.ondataavailable = e => e.data && e.data.size && sh.push(e.data);
-    const slot = { rec, sh, t0: performance.now(), done: null };
-    slot.done = new Promise(res => { rec.onstop = () => res(new Blob(sh, { type: mime })); });
-    rec.start(1000);
-    recs.push(slot);
-  }
-  await sleep(ms);
-  const wall = (performance.now() - recs[0].t0) / 1000;
-  const blobs = [];
-  for (const s of recs) { s.rec.stop(); blobs.push(await s.done); }
-  const durs = [];
-  for (const b of blobs) durs.push(await dur(b));
-  stream.__stop(); stream.getTracks().forEach(t => t.stop());
-  log(label + ' | wall=' + wall.toFixed(2) + 's | media=' + durs.map(d => d.toFixed(2)).join(',') +
-      ' | lag=' + durs.map(d => (wall - d).toFixed(2)).join(',') + ' | size=' + blobs.map(b => Math.round(b.size / 1024) + 'KB').join(','));
-}
-
 function dur(blob) {
   return new Promise(res => {
     const v = document.createElement('video'); v.muted = true; v.preload = 'metadata';
-    const url = URL.createObjectURL(blob);
-    let done = false;
+    const url = URL.createObjectURL(blob); let done = false;
     const fin = d => { if (done) return; done = true; URL.revokeObjectURL(url); res(d); };
     const onTU = () => { if (isFinite(v.duration) && v.duration > 0) fin(v.duration); };
     v.addEventListener('timeupdate', onTU);
     v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > 0) { fin(v.duration); return; } try { v.currentTime = 1e101; } catch (e) {} };
     v.onerror = () => fin(0);
-    setTimeout(() => fin(v.duration || 0), 6000);
+    setTimeout(() => fin(0), 6000);
     v.src = url;
   });
 }
 
+async function measure(label, w, h, fps, count, ms, withPreview) {
+  const stream = makeCanvas(w, h, fps);
+  let pv = null;
+  if (withPreview) {
+    pv = document.createElement('video');
+    pv.muted = true; pv.autoplay = true; pv.playsInline = true;
+    pv.style.width = '640px'; pv.srcObject = stream; document.body.appendChild(pv);
+    pv.play().catch(() => {});
+  }
+  await sleep(600);
+  const recs = [];
+  for (let i = 0; i < count; i++) {
+    const sh = [];
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8', videoBitsPerSecond: 1200000 });
+    rec.ondataavailable = e => e.data && e.data.size && sh.push(e.data);
+    const slot = { rec, sh, done: null };
+    slot.done = new Promise(res => { rec.onstop = () => res(new Blob(sh, { type: 'video/webm' })); });
+    rec.start(1000); recs.push(slot);
+  }
+  const t0 = performance.now();
+  await sleep(ms);
+  const wall = (performance.now() - t0) / 1000;
+  const blobs = [];
+  for (const s of recs) { s.rec.stop(); blobs.push(await s.done); }
+  const durs = [];
+  for (const b of blobs) durs.push(await dur(b));
+  stream.__stop(); stream.getTracks().forEach(t => t.stop());
+  if (pv) pv.remove();
+  log(label + ' | wall=' + wall.toFixed(2) + ' | media=' + durs.map(d => d.toFixed(2)).join(',') +
+      ' | lag=' + durs.map(d => (wall - d).toFixed(2)).join(',') +
+      ' | KB=' + blobs.map(b => Math.round(b.size / 1024)).join(','));
+}
+
 (async () => {
-  log('vp9 supported=' + MediaRecorder.isTypeSupported('video/webm;codecs=vp9') + ' vp8=' + MediaRecorder.isTypeSupported('video/webm;codecs=vp8'));
-  await measure('A 960x720@24 vp9 1.2M x1', 960, 720, 24, 'video/webm;codecs=vp9', 1200000, 1, 10000);
-  await measure('B 960x720@24 vp8 1.2M x1', 960, 720, 24, 'video/webm;codecs=vp8', 1200000, 1, 10000);
-  await measure('C 640x480@15 vp8 800k x1', 640, 480, 15, 'video/webm;codecs=vp8', 800000, 1, 10000);
-  await measure('D 640x480@15 vp8 800k x2', 640, 480, 15, 'video/webm;codecs=vp8', 800000, 2, 10000);
-  await measure('E 960x720@24 vp8 1.2M x2', 960, 720, 24, 'video/webm;codecs=vp8', 1200000, 2, 10000);
+  await measure('F 960x720@24 x1', 960, 720, 24, 1, 8000, false);
+  await measure('G 960x720@24 x2', 960, 720, 24, 2, 8000, false);
+  await measure('H 640x480@15 x2', 640, 480, 15, 2, 8000, false);
+  await measure('I 960x720@24 x2 +preview', 960, 720, 24, 2, 8000, true);
+  await measure('J 640x480@15 x2 +preview', 640, 480, 15, 2, 8000, true);
   log('DONE');
 })();
 </script>
