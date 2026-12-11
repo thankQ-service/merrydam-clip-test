@@ -583,6 +583,7 @@
 
     var stream = c.captureStream(24);
     stream.__stop = function () { cancelAnimationFrame(raf); };
+    stream.__t0 = t0;   // 진단용: 가상 카메라 시계 기준점
     return stream;
   }
 
@@ -688,6 +689,7 @@
     }
     ST.ring = new ClipRing(stream, ST.mime);
     ST.ring.start();
+    ST.t0 = stream.__t0 || ST.startedAt;
 
     $('modeLabel').textContent = (mode === 'camera') ? '웹캠 · 실제 카메라' : '가상 캔버스 · 카메라 없이';
     $('camBtn').disabled = true;
@@ -828,6 +830,13 @@
       clearTimeout(cdTimer);
       $('countdown').classList.remove('show');
       ST.busy = false;
+      if (clip) {
+        ST.lastCapture = {
+          wallSec: +((clip.endedAt - clip.startedAt) / 1000).toFixed(2),
+          slotStartCanvasSec: +((clip.startedAt - ST.t0) / 1000).toFixed(2),
+          stopCanvasSec: +((clip.endedAt - ST.t0) / 1000).toFixed(2)
+        };
+      }
 
       if (!clip) {
         toast('클립을 만들지 못했습니다. 목록에는 접수만 남깁니다.');
@@ -1079,15 +1088,14 @@
       return {
         mode: ST.mode, mime: ST.mime, ext: ST.ext, guests: ST.guests.length,
         coverage: ST.ring ? ST.ring.coverage() : 0,
-        ready: ST.ready, busy: ST.busy,
+        ready: ST.ready, busy: ST.busy, lastCapture: ST.lastCapture || null,
         slots: ST.ring ? ST.ring.slots.map(function (s) {
           return { state: s.rec.state, closing: s.closing, size: s.blob ? s.blob.size : 0,
                    age: Math.round(performance.now() - s.startedAt) };
         }) : []
       };
     },
-    guestInfo: function (i) {
-      var g = ST.guests[i || 0];
+    guestInfo: function (i) {      var g = ST.guests[i || 0];
       if (!g) return null;
       return { id: g.id, name: g.name, amount: g.amount, side: g.side, durSec: g.durSec, bytes: g.bytes, hasUrl: !!g.url };
     },
