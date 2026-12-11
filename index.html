@@ -417,8 +417,10 @@
 
   /* ── mime 선택 ─────────────────────────────────────────── */
   function pickMime() {
-    var list = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm',
-                'video/mp4;codecs=avc1.42E01E', 'video/mp4'];
+    // VP8 를 가장 먼저 — VP9 은 일부 환경에서 소프트웨어 인코딩이 실시간을 못 따라가
+    // 꼬리(접수 직후 2초)가 파일에서 빠지는 현상을 실측으로 확인했다.
+    var list = ['video/webm;codecs=vp8', 'video/webm',
+                'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9'];
     if (typeof MediaRecorder === 'undefined') return '';
     for (var i = 0; i < list.length; i++) {
       try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
@@ -867,12 +869,18 @@
     if (clip) {
       g.blob = clip.blob;
       try { g.url = URL.createObjectURL(clip.blob); } catch (e) { g.url = null; }
-      // 실제 재생 길이로 보정
-      measureDuration(clip.blob, function (d) { if (d && isFinite(d) && d > 0.3) { g.durSec = d; renderList(); } });
+      g.pending = true;
+      // 실제 재생 길이로 보정하고, 그 값으로 안내한다
+      measureDuration(clip.blob, function (d) {
+        if (d && isFinite(d) && d > 0.3) { g.durSec = d; }
+        g.pending = false;
+        renderList();
+        toast('접수 완료 · ' + g.durSec.toFixed(1) + '초 클립이 저장되었습니다');
+      });
     }
     ST.guests.unshift(g);
     renderList();
-    if (clip) toast('접수 완료 · ' + g.durSec.toFixed(1) + '초 클립이 저장되었습니다');
+    if (!clip) toast('접수를 기록했습니다. (클립 없음)');
   }
 
   function measureDuration(blob, cb) {
@@ -946,7 +954,8 @@
         b.addEventListener('click', function () { openClip(g.id); });
         var d = document.createElement('span');
         d.className = 'dur';
-        d.textContent = g.durSec.toFixed(1) + '초 · ' + Math.max(1, Math.round(g.bytes / 1024)) + 'KB';
+        d.textContent = g.pending ? '확인 중…'
+          : (g.durSec.toFixed(1) + '초 · ' + Math.max(1, Math.round(g.bytes / 1024)) + 'KB');
         clipWrap.appendChild(b); clipWrap.appendChild(d);
       } else {
         var no = document.createElement('span');
