@@ -516,6 +516,18 @@
   ClipRing.prototype.running = function () {
     return this.slots.filter(function (s) { return !s.closing && s.rec.state === 'recording'; });
   };
+  // 클립 길이를 '약 10초'에 가깝게: 최소 길이를 넘긴 조각 중 가장 최근 것을 고른다
+  ClipRing.prototype.pick = function (minAge) {
+    var run = this.running();
+    if (!run.length) return null;
+    var now = performance.now(), best = null, oldest = run[0];
+    for (var i = 0; i < run.length; i++) {
+      var age = now - run[i].startedAt;
+      if (run[i].startedAt < oldest.startedAt) oldest = run[i];
+      if (age >= minAge && (!best || run[i].startedAt > best.startedAt)) best = run[i];
+    }
+    return best || oldest;
+  };
   ClipRing.prototype.coverage = function () {
     var run = this.running();
     if (!run.length) return 0;
@@ -523,11 +535,9 @@
     for (var i = 1; i < run.length; i++) if (run[i].startedAt < oldest) oldest = run[i].startedAt;
     return performance.now() - oldest;
   };
-  ClipRing.prototype.capture = function (tailMs) {
-    var run = this.running();
-    if (!run.length) return Promise.resolve(null);
-    var target = run[0];
-    for (var i = 1; i < run.length; i++) if (run[i].startedAt < target.startedAt) target = run[i];
+  ClipRing.prototype.capture = function (tailMs, minAge) {
+    var target = this.pick(minAge || 0);
+    if (!target) return Promise.resolve(null);
     var self = this;
     // 꼬리를 담는 동안 자동 종료가 먼저 걸리지 않도록 수명을 미리 늘려 둔다
     clearTimeout(target.auto);
@@ -865,7 +875,7 @@
       if (cap) cap.textContent = '클립 저장 중…';
     }, 2000);
 
-    ST.ring.capture(tailMs).then(function (clip) {
+    ST.ring.capture(tailMs, CFG.READY_MS).then(function (clip) {
       clearTimeout(cdTimer);
       clearTimeout(drainT);
       var capR = document.querySelector('.countdown .cap');
