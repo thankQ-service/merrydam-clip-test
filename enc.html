@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>encoder lag test</title></head>
+<body style="font-family:monospace;background:#111;color:#eee;padding:14px">
+<h3>MediaRecorder lag test</h3>
+<pre id="out">starting…</pre>
+<script>
+const out = document.getElementById('out');
+const log = s => { out.textContent += '\n' + s; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function makeCanvas(w, h, fps) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const t0 = performance.now(); let raf = 0;
+  const draw = () => {
+    const t = (performance.now() - t0) / 1000;
+    ctx.fillStyle = '#F7F2EB'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#3D6AA8';
+    const x = (Math.sin(t * 0.8) * 0.5 + 0.5) * (w - 80);
+    ctx.fillRect(x, h * 0.4, 80, 80);
+    ctx.fillStyle = '#2B2723'; ctx.font = '700 28px monospace';
+    ctx.fillText(t.toFixed(2), 12, 34);
+    raf = requestAnimationFrame(draw);
+  };
+  draw();
+  const stream = c.captureStream(fps);
+  stream.__stop = () => cancelAnimationFrame(raf);
+  return stream;
+}
+
+async function measure(label, w, h, fps, mime, bitrate, count, ms) {
+  const stream = makeCanvas(w, h, fps);
+  const recs = [];
+  for (let i = 0; i < count; i++) {
+    const sh = [];
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
+    rec.ondataavailable = e => e.data && e.data.size && sh.push(e.data);
+    const slot = { rec, sh, t0: performance.now(), done: null };
+    slot.done = new Promise(res => { rec.onstop = () => res(new Blob(sh, { type: mime })); });
+    rec.start(1000);
+    recs.push(slot);
+  }
+  await sleep(ms);
+  const wall = (performance.now() - recs[0].t0) / 1000;
+  const blobs = [];
+  for (const s of recs) { s.rec.stop(); blobs.push(await s.done); }
+  const durs = [];
+  for (const b of blobs) durs.push(await dur(b));
+  stream.__stop(); stream.getTracks().forEach(t => t.stop());
+  log(label + ' | wall=' + wall.toFixed(2) + 's | media=' + durs.map(d => d.toFixed(2)).join(',') +
+      ' | lag=' + durs.map(d => (wall - d).toFixed(2)).join(',') + ' | size=' + blobs.map(b => Math.round(b.size / 1024) + 'KB').join(','));
+}
+
+function dur(blob) {
+  return new Promise(res => {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'metadata';
+    const url = URL.createObjectURL(blob);
+    let done = false;
+    const fin = d => { if (done) return; done = true; URL.revokeObjectURL(url); res(d); };
+    const onTU = () => { if (isFinite(v.duration) && v.duration > 0) fin(v.duration); };
+    v.addEventListener('timeupdate', onTU);
+    v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > 0) { fin(v.duration); return; } try { v.currentTime = 1e101; } catch (e) {} };
+    v.onerror = () => fin(0);
+    setTimeout(() => fin(v.duration || 0), 6000);
+    v.src = url;
+  });
+}
+
+(async () => {
+  log('vp9 supported=' + MediaRecorder.isTypeSupported('video/webm;codecs=vp9') + ' vp8=' + MediaRecorder.isTypeSupported('video/webm;codecs=vp8'));
+  await measure('A 960x720@24 vp9 1.2M x1', 960, 720, 24, 'video/webm;codecs=vp9', 1200000, 1, 10000);
+  await measure('B 960x720@24 vp8 1.2M x1', 960, 720, 24, 'video/webm;codecs=vp8', 1200000, 1, 10000);
+  await measure('C 640x480@15 vp8 800k x1', 640, 480, 15, 'video/webm;codecs=vp8', 800000, 1, 10000);
+  await measure('D 640x480@15 vp8 800k x2', 640, 480, 15, 'video/webm;codecs=vp8', 800000, 2, 10000);
+  await measure('E 960x720@24 vp8 1.2M x2', 960, 720, 24, 'video/webm;codecs=vp8', 1200000, 2, 10000);
+  log('DONE');
+})();
+</script>
+</body></html>
