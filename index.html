@@ -62,7 +62,11 @@
     box-shadow:var(--shadow-soft);padding:20px;
   }
   .panel h2{margin:0 0 14px;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-  .panel h2 .ico{font-size:15px}
+  .panel h2 .ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:var(--gold-soft);color:var(--gold-d);border:1px solid #EFDFC0}
+  .ico svg{width:13px;height:13px;display:block}
+  .note .ico{flex:0 0 auto;color:#A79C8C;margin-top:1px}
+  .note .ico svg{width:12px;height:12px;display:block}
+  .btn svg.i{width:13px;height:13px;flex:0 0 auto}
   .panel h2 .sub{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
 
   .stage{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start;margin-top:26px}
@@ -283,7 +287,7 @@
   <section class="stage">
     <!-- ── 카메라 ── -->
     <div class="panel">
-      <h2><span class="ico">🎥</span>블랙박스 카메라<span class="sub" id="modeLabel">대기 중</span></h2>
+      <h2><span class="ico" data-i="cam"></span>블랙박스 카메라<span class="sub" id="modeLabel">대기 중</span></h2>
 
       <div class="preview" id="preview">
         <video id="previewVideo" muted playsinline autoplay></video>
@@ -313,12 +317,12 @@
           <input type="checkbox" id="virtualChk"><span class="track"></span>가상 캔버스 카메라
         </label>
       </div>
-      <p class="note"><span>🔒</span><span>영상은 이 브라우저 메모리 안에서만 만들어지고 어디로도 전송되지 않습니다. 새로고침하면 목록과 함께 사라집니다.</span></p>
+      <p class="note"><span class="ico" data-i="lock"></span><span>영상은 이 브라우저 메모리 안에서만 만들어지고 어디로도 전송되지 않습니다. 새로고침하면 목록과 함께 사라집니다.</span></p>
     </div>
 
     <!-- ── 접수 폼 ── -->
     <div class="panel">
-      <h2><span class="ico">✍️</span>하객 접수<span class="sub">접수 = 클립 확정</span></h2>
+      <h2><span class="ico" data-i="pen"></span>하객 접수<span class="sub">접수 = 클립 확정</span></h2>
       <form id="form" autocomplete="off">
         <div class="field">
           <label for="name">하객 성함</label>
@@ -347,13 +351,13 @@
           <small>누르면 2초 뒤 10초 클립이 함께 저장됩니다</small>
         </button>
       </form>
-      <p class="note"><span>ℹ️</span><span>실제 운영에서는 하객 성함·금액이 클립 위에 자막으로 합성되고, 영상은 행사 종료 후 암호화 보관됩니다. 여기서는 그 앞단(녹화·확정)만 재현합니다.</span></p>
+      <p class="note"><span class="ico" data-i="info"></span><span>실제 운영에서는 하객 성함·금액이 클립 위에 자막으로 합성되고, 영상은 행사 종료 후 암호화 보관됩니다. 여기서는 그 앞단(녹화·확정)만 재현합니다.</span></p>
     </div>
   </section>
 
   <!-- ── 목록 ── -->
   <section class="panel list-panel">
-    <h2><span class="ico">📋</span>접수 장부 <span id="count" style="font-weight:700;color:var(--gold-d)">0명</span>
+    <h2><span class="ico" data-i="list"></span>접수 장부 <span id="count" style="font-weight:700;color:var(--gold-d)">0명</span>
       <span class="sub"><button class="btn sm ghost" id="clearBtn" type="button">목록 초기화</button></span>
     </h2>
     <div class="rows" id="rows">
@@ -363,7 +367,7 @@
 
   <section class="how">
     <div class="card"><div class="n">01</div><h3>블랙박스 대기</h3><p>카메라가 켜져 있는 동안 영상을 16초 순환 버퍼에 계속 담아 둡니다. 오래된 부분은 자동으로 밀려납니다.</p></div>
-    <div class="card"><div class="n">02</div><h3>접수 완료 → 2초 뒤 확정</h3><p>버튼을 누르면 그 시점부터 2초를 더 담아, 앞선 약 8~12초와 합친 클립을 한 파일로 완성합니다.</p></div>
+    <div class="card"><div class="n">02</div><h3>접수 완료 → 2초 뒤 확정</h3><p>버튼을 누르면 그 시점부터 2초를 더 담아, 앞선 약 10~15초와 합친 클립을 한 파일로 완성합니다.</p></div>
     <div class="card"><div class="n">03</div><h3>장부 한 줄에 클립</h3><p>하객 행에 붙은 <b>클립 보기</b>로 바로 재생하고, 필요하면 내려받아 보관합니다.</p></div>
   </section>
 
@@ -385,7 +389,7 @@
       <div class="meta" id="mMeta"></div>
     </div>
     <div class="foot">
-      <a class="btn dl" id="mDownload" download>⤓ 클립 내려받기</a>
+      <a class="btn dl" id="mDownload" download data-i-btn="dl">클립 내려받기</a>
       <button class="btn ghost" id="mClose2">닫기</button>
     </div>
   </div>
@@ -409,6 +413,28 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  // 이모지 대신 공통 선 아이콘 (OS별 이모지 폰트 차이로 깨지는 것 방지)
+  var S = function (p) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  };
+  var ICON = {
+    cam: S('<rect x="3" y="6.5" width="12" height="11" rx="2.5"/><circle cx="9" cy="12" r="2.8"/>' +
+           '<path d="M15 10.6 20.5 7.8v8.4L15 13.4"/>'),
+    pen: S('<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.6 6.4 4 4"/>'),
+    list: S('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+    lock: S('<rect x="5" y="10.6" width="14" height="8.9" rx="2.2"/>' +
+            '<path d="M8.6 10.6V8a3.4 3.4 0 0 1 6.8 0v2.6"/>'),
+    info: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v5.2"/>' +
+            '<circle cx="12" cy="8.3" r=".95" fill="currentColor" stroke="none"/>'),
+    film: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+          'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/>' +
+          '<path d="m10.2 8.4 5.6 3.6-5.6 3.6Z" fill="currentColor" stroke="none"/></svg>',
+    dl: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.8"/>' +
+        '<path d="m7.6 10.2 4.4 4.4 4.4-4.4"/><path d="M4.6 19.4h14.8"/></svg>'
+  };
 
   var ST = {
     stream: null, mode: null, ring: null, mime: '', ext: 'webm',
@@ -980,7 +1006,7 @@
       if (g.url) {
         var b = document.createElement('button');
         b.className = 'btn clip'; b.type = 'button';
-        b.textContent = '🎥 클립 보기';
+        b.innerHTML = ICON.film + '<span>클립 보기</span>';
         b.addEventListener('click', function () { openClip(g.id); });
         var d = document.createElement('span');
         d.className = 'dur';
@@ -994,7 +1020,8 @@
       }
 
       var dl = document.createElement('button');
-      dl.className = 'btn sm ghost'; dl.type = 'button'; dl.textContent = '⤓';
+      dl.className = 'btn sm ghost'; dl.type = 'button'; dl.innerHTML = ICON.dl;
+      dl.setAttribute('aria-label', '클립 내려받기');
       dl.title = '클립 내려받기';
       if (g.url) {
         dl.addEventListener('click', function () { downloadGuest(g); });
@@ -1100,6 +1127,14 @@
   });
 
   /* ── 시작 상태 ────────────────────────────────────────── */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (el) {
+    el.innerHTML = ICON[el.getAttribute('data-i')] || '';
+  });
+  (function () {
+    var d = document.querySelector('[data-i-btn="dl"]');
+    if (d) d.innerHTML = ICON.dl + '<span>클립 내려받기</span>';
+  })();
+
   ST.mime = pickMime();
   tick();
 
